@@ -34,47 +34,14 @@ fn get_input() -> String {
     choice
 }
 
+// validate id against ids in list
 fn validate_id(id: usize, todo_list: &Vec<Todo>) -> bool {
-    if id > 0 && id <= todo_list.len() {
-        return true;
-    }
-
-    false
-}
-
-// validate user input against pre defined menu options
-fn validate_input(choice: &Vec<&str>) -> bool {
-    let mut result: bool = false;
-    let options: Vec<String> = vec![
-        String::from("new"),
-        String::from("list"),
-        String::from("add"),
-        String::from("remove"),
-        String::from("done"),
-        String::from("clear"),
-        String::from("save"),
-        String::from("load"),
-        String::from("exit"),
-    ];
-    if options.contains(&choice[0].to_string()) {
-        result = true
-    };
-
-    result
+    id > 0 && id <= todo_list.len()
 }
 
 // add ToDo item to list
-
 fn add(choice: Vec<&str>, todo_list: &mut Vec<Todo>) {
-    let mut item_description = String::new();
-    for i in 1..choice.len() {
-        if i == 1 {
-            item_description.push_str(choice[i])
-        } else {
-            item_description.push(' ');
-            item_description.push_str(choice[i]);
-        }
-    }
+    let item_description = choice[1..].join(" ");
 
     let todo: Todo = Todo {
         id: todo_list.len() as u32 + 1,
@@ -87,17 +54,25 @@ fn add(choice: Vec<&str>, todo_list: &mut Vec<Todo>) {
 }
 
 // remove ToDo item from list
-fn remove(id: usize, todo_list: &mut Vec<Todo>) {
+fn remove(id: &str, todo_list: &mut Vec<Todo>) {
+    let id: usize = id.parse().unwrap();
     if validate_id(id, &todo_list) {
         todo_list.remove(id - 1);
+        println!("Item removed\n");
+    } else {
+        println!("Invalid index, operation cancelled\n");
     }
 }
 
 // change status on ToDo item
-// FIX: Make it so that we can toggle status
-fn complete_todo(id: usize, todo_list: &mut Vec<Todo>) {
+fn change_status(id: &str, todo_list: &mut Vec<Todo>) {
+    // FIX: deal with panic
+    let id: usize = id.parse().unwrap();
     if validate_id(id, &todo_list) {
-        todo_list[id - 1].completed = true;
+        todo_list[id - 1].completed = !todo_list[id - 1].completed;
+        println!("Status changed\n");
+    } else {
+        println!("Invalid index, operation cancelled\n");
     }
 }
 
@@ -134,25 +109,29 @@ fn main() {
     // TODO: update ids after removal
 
     let mut run_app = true;
+    let mut todo_list: Vec<Todo> = Vec::new();
+
     // FIX: use loop instead
     while run_app {
         // FIX: starting with a default list, fix so that we can choose
-        let mut todo_list: Vec<Todo> = Vec::new();
         menu_handler();
         let choice: String = get_input();
         let choice: Vec<&str> = choice.split_whitespace().collect();
-        if validate_input(&choice) {
-            if choice[0] == "exit" {
-                run_app = false
-            } else if choice[0] == "add" {
+
+        let command = choice.get(0).copied().unwrap_or("");
+
+        match command {
+            "exit" => run_app = false,
+            "add" => {
                 if choice.len() > 1 {
                     add(choice, &mut todo_list)
                 } else {
-                    println!("No description supplied, cancelling\n");
+                    println!("No description supplied, operation cancelled\n")
                 }
-            } else if choice[0] == "list" {
-                print_list(&todo_list);
             }
+            "list" => print_list(&todo_list),
+            "change" => change_status(choice[1], &mut todo_list),
+            _ => println!("Invalid input\n"),
         }
     }
 }
